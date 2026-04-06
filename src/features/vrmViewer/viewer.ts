@@ -1,7 +1,5 @@
 import * as THREE from 'three'
 import { Model } from './model'
-import { loadVRMAnimation } from '@/lib/VRMAnimation/loadVRMAnimation'
-import { buildUrl } from '@/utils/buildUrl'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import settingsStore from '@/features/stores/settings'
 
@@ -68,8 +66,7 @@ export class Viewer {
       this._scene.add(this.model.vrm.scene)
 
       try {
-        const vrma = await loadVRMAnimation(buildUrl('/idle_loop.vrma'))
-        if (vrma) this.model.loadAnimation(vrma)
+        // Procedural idle motion is applied in the model update loop.
       } finally {
         this.model.vrm.scene.visible = true
       }

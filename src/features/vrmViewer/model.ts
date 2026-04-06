@@ -12,6 +12,11 @@ import { LipSync } from '../lipSync/lipSync'
 import { EmoteController } from '../emoteController/emoteController'
 import { Talk } from '../messages/messages'
 import { PoseManager } from '@/lib/VRMAnimation/poseManager'
+import {
+  applyIdlePosture,
+  applyInitialAPose,
+  BodyIdleController,
+} from '@/features/vrmViewer/postureController'
 import settingsStore from '@/features/stores/settings'
 
 /**
@@ -28,11 +33,15 @@ export class Model {
   private _lookAtTargetParent: THREE.Object3D
   private _lipSync?: LipSync
   private _yOffsetQuat = new THREE.Quaternion()
+  private _bodyIdleController: BodyIdleController
+  private _elapsed: number
 
   constructor(lookAtTargetParent: THREE.Object3D) {
     this._lookAtTargetParent = lookAtTargetParent
     this._lipSync = new LipSync(new AudioContext(), { forceStart: true })
     this.poseManager = new PoseManager()
+    this._bodyIdleController = new BodyIdleController()
+    this._elapsed = 0
   }
 
   public async loadVRM(url: string): Promise<void> {
@@ -52,6 +61,7 @@ export class Model {
     VRMUtils.rotateVRM0(vrm)
     this.mixer = new THREE.AnimationMixer(vrm.scene)
 
+    applyInitialAPose(vrm)
     this.emoteController = new EmoteController(vrm, this._lookAtTargetParent)
   }
 
@@ -129,6 +139,8 @@ export class Model {
   }
 
   public update(delta: number): void {
+    this._elapsed += delta
+
     if (this._lipSync) {
       const { volume } = this._lipSync.update()
       this.emoteController?.lipSync('aa', volume)
@@ -146,6 +158,14 @@ export class Model {
         )
         hipsNode.quaternion.premultiply(this._yOffsetQuat)
       }
+    }
+
+    if (this.vrm && !this.poseManager.isActive) {
+      const sway = this._bodyIdleController.update(
+        this._elapsed,
+        Math.min(delta, 1 / 30)
+      )
+      applyIdlePosture(this.vrm, sway, this._elapsed)
     }
 
     this.vrm?.update(delta)
